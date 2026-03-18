@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BidVault — Premium Online Auctions</title>
+  <meta name="description" content="BidVault — Discover, bid, and win unique items in real-time auctions." />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <!-- Socket.IO -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+
+  <!-- App CSS -->
+  <link rel="stylesheet" href="/static/css/main.css" />
+  <link rel="stylesheet" href="/static/css/components.css" />
+  <link rel="stylesheet" href="/static/css/animations.css" />
+</head>
+<body>
+
+  <!-- ── Navbar ──────────────────────────────────────────────────────────── -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <!-- macOS-style window controls (web-safe actions) -->
+      <div class="window-controls" aria-label="Window controls">
+        <button class="window-dot dot-close"   title="Close"    onclick="App.windowControl('close')"></button>
+        <button class="window-dot dot-min"     title="Minimize" onclick="App.windowControl('minimize')"></button>
+        <button class="window-dot dot-max"     title="Maximize" onclick="App.windowControl('maximize')"></button>
+      </div>
+
+      <a href="#" class="nav-logo" onclick="App.navigate('home')">
+        <span class="logo-icon">🏛️</span>
+        <span class="logo-text">BidVault</span>
+      </a>
+
+      <div class="nav-search" id="navSearch">
+        <i class="fas fa-search"></i>
+        <input type="text" placeholder="Search auctions…" id="globalSearch" autocomplete="off" />
+      </div>
+
+      <div class="nav-actions">
+        <!-- Theme toggle -->
+        <button class="btn-icon" id="themeToggle" title="Toggle dark mode">
+          <i class="fas fa-moon"></i>
+        </button>
+
+        <!-- Notifications (logged in) -->
+        <div class="notif-wrapper hidden" id="notifWrapper">
+          <button class="btn-icon" id="notifBtn" title="Notifications">
+            <i class="fas fa-bell"></i>
+            <span class="badge hidden" id="notifBadge">0</span>
+          </button>
+          <div class="notif-dropdown hidden" id="notifDropdown"></div>
+        </div>
+
+        <!-- Auth buttons (logged out) -->
+        <div id="authButtons">
+          <button class="btn btn-ghost" onclick="App.navigate('login')">Sign In</button>
+          <button class="btn btn-primary" onclick="App.navigate('register')">Join Free</button>
+        </div>
+
+        <!-- User menu (logged in) -->
+        <div class="user-menu hidden" id="userMenu">
+          <button class="user-avatar-btn" id="userAvatarBtn">
+            <img src="" alt="" id="navAvatar" class="nav-avatar" />
+            <span id="navUsername"></span>
+            <i class="fas fa-chevron-down"></i>
+          </button>
+          <div class="user-dropdown hidden" id="userDropdown">
+            <a onclick="App.navigate('profile')"><i class="fas fa-user"></i> My Profile</a>
+            <a onclick="App.navigate('my-auctions')"><i class="fas fa-gavel"></i> My Auctions</a>
+            <a onclick="App.navigate('my-bids')"><i class="fas fa-hand-paper"></i> My Bids</a>
+            <a onclick="App.navigate('watchlist')"><i class="fas fa-heart"></i> Watchlist</a>
+            <a onclick="App.navigate('create-auction')"><i class="fas fa-plus-circle"></i> Sell Item</a>
+            <hr />
+            <a onclick="Auth.logout()" class="logout-link"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+          </div>
+        </div>
+
+        <!-- Mobile menu toggle -->
+        <button class="btn-icon mobile-menu-btn" id="mobileMenuBtn">
+          <i class="fas fa-bars"></i>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── Scroll progress bar ─────────────────────────────────────────────── -->
+  <div class="scroll-progress" aria-hidden="true">
+    <div class="scroll-progress-bar" id="scrollProgressBar"></div>
+  </div>
+
+  <!-- ── Mobile menu ─────────────────────────────────────────────────────── -->
+  <div class="mobile-menu hidden" id="mobileMenu">
+    <a onclick="App.navigate('home'); closeMobileMenu()"><i class="fas fa-home"></i> Home</a>
+    <a onclick="App.navigate('auctions'); closeMobileMenu()"><i class="fas fa-gavel"></i> Browse Auctions</a>
+    <a onclick="App.navigate('create-auction'); closeMobileMenu()"><i class="fas fa-plus"></i> Sell Item</a>
+    <a onclick="App.navigate('watchlist'); closeMobileMenu()"><i class="fas fa-heart"></i> Watchlist</a>
+    <hr />
+    <div id="mobileAuthLinks">
+      <a onclick="App.navigate('login'); closeMobileMenu()">Sign In</a>
+      <a onclick="App.navigate('register'); closeMobileMenu()">Join Free</a>
+    </div>
+  </div>
+
+  <!-- ── Toast notifications ─────────────────────────────────────────────── -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- ── Back to top ─────────────────────────────────────────────────────── -->
+  <button class="back-to-top hidden" id="backToTopBtn" title="Back to top">
+    <i class="fas fa-arrow-up"></i>
+  </button>
+
+  <!-- ── Main content area ───────────────────────────────────────────────── -->
+  <main class="main-content" id="mainContent">
+    <!-- Pages are rendered here by the JS router -->
+    <div class="page-loader" id="pageLoader">
+      <div class="loader-spinner"></div>
+    </div>
+  </main>
+
+  <!-- ── Footer ──────────────────────────────────────────────────────────── -->
+  <footer class="footer" id="appFooter">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <span class="logo-icon">🏛️</span>
+        <span class="logo-text">BidVault</span>
+        <p>The premium online auction platform for buyers and sellers.</p>
+      </div>
+      <div class="footer-links">
+        <div class="footer-col">
+          <h4>Browse</h4>
+          <a onclick="App.navigate('auctions')">All Auctions</a>
+          <a onclick="App.navigate('auctions', {status:'ending_soon'})">Ending Soon</a>
+          <a onclick="App.navigate('auctions', {status:'ended'})">Completed</a>
+        </div>
+        <div class="footer-col">
+          <h4>Account</h4>
+          <a onclick="App.navigate('profile')">My Profile</a>
+          <a onclick="App.navigate('my-bids')">My Bids</a>
+          <a onclick="App.navigate('watchlist')">Watchlist</a>
+        </div>
+        <div class="footer-col">
+          <h4>Sell</h4>
+          <a onclick="App.navigate('create-auction')">Create Auction</a>
+          <a onclick="App.navigate('my-auctions')">My Listings</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2024 BidVault. Built with ❤️ as a demo auction platform.</p>
+    </div>
+  </footer>
+
+  <!-- ── Modal overlay ───────────────────────────────────────────────────── -->
+  <div class="modal-overlay hidden" id="modalOverlay">
+    <div class="modal" id="modalBox">
+      <button class="modal-close" id="modalClose"><i class="fas fa-times"></i></button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <!-- ── App Scripts ─────────────────────────────────────────────────────── -->
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/auth.js"></script>
+  <script src="/static/js/utils.js"></script>
+  <script src="/static/js/components.js"></script>
+  <script src="/static/js/pages/home.js"></script>
+  <script src="/static/js/pages/auctions.js"></script>
+  <script src="/static/js/pages/auction-detail.js"></script>
+  <script src="/static/js/pages/create-auction.js"></script>
+  <script src="/static/js/pages/profile.js"></script>
+  <script src="/static/js/pages/my-auctions.js"></script>
+  <script src="/static/js/pages/my-bids.js"></script>
+  <script src="/static/js/pages/watchlist.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

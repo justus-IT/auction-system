@@ -1,0 +1,13 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+.env
+
+backend/auction.db
+backend/uploads/
+
+.DS_Store
+Thumbs.db
